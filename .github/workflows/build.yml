@@ -79,6 +79,7 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.check.outputs.tag }}
           SOURCE: ${{ needs.check.outputs.sha }}
           STAMP: ${{ needs.check.outputs.stamp }}
