@@ -33,11 +33,11 @@ if [[ "$VARIANT" != MINI ]]; then
       if [[ -L "$path" ]]; then rm -- "$path"; fi
     done
   done
-  cp "$project/configs/$PROFILE.config" .config
+  cp "$project/configs/$FIRMWARE_PROFILE.config" .config
 fi
 make defconfig
 grep -Fx CONFIG_KERNEL_DEBUG_INFO_BTF=y .config
 grep -Fx CONFIG_TARGET_mediatek_filogic_DEVICE_tenda_be12-pro=y .config
 grep -Fx CONFIG_PACKAGE_kmod-mt_wifi7=y .config
 make -j"$(nproc)"
-python3 "$project/scripts/package-be12.py" "$VARIANT"
+PROFILE="$FIRMWARE_PROFILE" python3 "$project/scripts/package-be12.py" "$VARIANT"

@@ -45,7 +45,7 @@ jobs:
       - name: Compile and verify
         env:
           VARIANT: ${{ inputs.variant }}
-          PROFILE: ${{ inputs.config }}
+          FIRMWARE_PROFILE: ${{ inputs.config }}
           SOURCE: ${{ inputs.sha }}
           STAMP: ${{ inputs.stamp }}
         run: bash scripts/build-variant.sh
