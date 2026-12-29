@@ -40,8 +40,8 @@ jobs:
     if: needs.check.outputs.needed == 'true'
     uses: ./.github/workflows/variant.yml
     with:
-      variant: NOPROXY
-      config: noproxy
+      variant: MINI
+      config: mini
       sha: ${{ needs.check.outputs.sha }}
       stamp: ${{ needs.check.outputs.stamp }}
     secrets:
@@ -53,6 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {variant: NOPROXY, config: noproxy}
           - {variant: HONK, config: honk}
           - {variant: 'PW&猫咪', config: pw-openclash}
           - {variant: DAED, config: daed}
@@ -85,14 +86,18 @@ jobs:
           cd release
           shopt -s nullglob
           zips=(*.zip)
-          [[ ${#zips[@]} == 4 ]]
-          for variant in 'NOPROXY' 'HONK' 'PW&猫咪' 'DAED'; do
+          [[ ${#zips[@]} == 5 ]]
+          for variant in 'MINI' 'NOPROXY' 'HONK' 'PW&猫咪' 'DAED'; do
             [[ -f "ImmortalWrt-25.12-BE12Pro-$variant-$STAMP.zip" ]]
           done
           [[ $(sort -u kernel-*.txt | wc -l) == 1 ]]
-          kernel=$(cat kernel-noproxy.txt)
+          kernel=$(cat kernel-mini.txt)
           [[ "$kernel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           sha256sum -- "${zips[@]}" > SHA256SUMS
-          printf '机型：BE12Pro\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF 和闭源 Wi-Fi 7 软件包。\n\n每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tenda BE12 Pro — $STAMP · Linux $kernel" --notes-file notes.md -- "${zips[@]}" SHA256SUMS
+          printf '机型：BE12Pro\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF 和闭源 Wi-Fi 7 软件包。\n\nMINI 基于源码默认配置。每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -Fxq true; then
+            gh release upload "$TAG" --clobber -- "${zips[@]}" SHA256SUMS
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tenda BE12 Pro — $STAMP · Linux $kernel" --notes-file notes.md -- "${zips[@]}" SHA256SUMS
+          fi
           gh release edit "$TAG" --draft=false --latest
