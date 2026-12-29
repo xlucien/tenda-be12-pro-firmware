@@ -1,0 +1,98 @@
+name: Tenda BE12 Pro firmware
+on:
+  workflow_dispatch:
+    inputs:
+      first_only:
+        description: 'Compile and verify the first variant without publishing'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 2 1 * *'
+permissions:
+  contents: read
+concurrency:
+  group: tenda-be12-pro-firmware
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.upstream.outputs.sha }}
+      tag: ${{ steps.upstream.outputs.tag }}
+      needed: ${{ steps.upstream.outputs.needed }}
+      stamp: ${{ steps.upstream.outputs.stamp }}
+    steps:
+      - id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(git ls-remote https://github.com/chasey-dev/immortalwrt-mt798x-rebase.git refs/heads/25.12-dev-wifi7 | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          tag="tenda-be12-pro-$sha"
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')
+          needed=true
+          if grep -Fxq "$tag" <<<"$tags"; then needed=false; fi
+          printf 'sha=%s\ntag=%s\nneeded=%s\nstamp=%s\n' "$sha" "$tag" "$needed" "$(TZ=Asia/Shanghai date +%Y%m%d)" >> "$GITHUB_OUTPUT"
+  first:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
+    uses: ./.github/workflows/variant.yml
+    with:
+      variant: NOPROXY
+      config: noproxy
+      sha: ${{ needs.check.outputs.sha }}
+      stamp: ${{ needs.check.outputs.stamp }}
+    secrets:
+      build_inputs_key: ${{ secrets.BUILD_INPUTS_KEY }}
+  variants:
+    if: github.event.inputs.first_only != 'true'
+    needs: [check, first]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {variant: HONK, config: honk}
+          - {variant: 'PW&猫咪', config: pw-openclash}
+          - {variant: DAED, config: daed}
+    uses: ./.github/workflows/variant.yml
+    with:
+      variant: ${{ matrix.variant }}
+      config: ${{ matrix.config }}
+      sha: ${{ needs.check.outputs.sha }}
+      stamp: ${{ needs.check.outputs.stamp }}
+    secrets:
+      build_inputs_key: ${{ secrets.BUILD_INPUTS_KEY }}
+  publish:
+    needs: [check, first, variants]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          path: release
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          SOURCE: ${{ needs.check.outputs.sha }}
+          STAMP: ${{ needs.check.outputs.stamp }}
+        run: |
+          set -euo pipefail
+          cd release
+          shopt -s nullglob
+          zips=(*.zip)
+          [[ ${#zips[@]} == 4 ]]
+          for variant in 'NOPROXY' 'HONK' 'PW&猫咪' 'DAED'; do
+            [[ -f "ImmortalWrt-25.12-BE12Pro-$variant-$STAMP.zip" ]]
+          done
+          [[ $(sort -u kernel-*.txt | wc -l) == 1 ]]
+          kernel=$(cat kernel-noproxy.txt)
+          [[ "$kernel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha256sum -- "${zips[@]}" > SHA256SUMS
+          printf '机型：BE12Pro\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF 和闭源 Wi-Fi 7 软件包。\n\n每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tenda BE12 Pro — $STAMP · Linux $kernel" --notes-file notes.md -- "${zips[@]}" SHA256SUMS
+          gh release edit "$TAG" --draft=false --latest

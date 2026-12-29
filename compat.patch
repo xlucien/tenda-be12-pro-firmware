@@ -1,0 +1,27 @@
+diff --git a/include/package-pack.mk b/include/package-pack.mk
+index 369c0dc3d1..06a017ccc8 100644
+--- a/include/package-pack.mk
++++ b/include/package-pack.mk
+@@ -606,6 +606,9 @@ else
+ 	  --info "depends:$$(foreach depends,$$(subst $$(comma),$$(space),$$(subst $$(space),,$$(subst $$(paren_right),,$$(subst $$(paren_left),,$$(Package/$(1)/DEPENDS))))),$$(depends))" \
+ 	  --files "$$(IDIR_$(1))" \
+ 	  --output "$$(PACK_$(1))"
++ifneq ($(PREBUILT_KENZO_APK),)
++	$(CP) "$(PREBUILT_KENZO_APK)" "$$(PACK_$(1))"
++endif
+ endif
+ 
+ 	@[ -f $$(PACK_$(1)) ]
+diff --git a/package/utils/lua/patches/050-honor-cflags.patch b/package/utils/lua/patches/050-honor-cflags.patch
+index d221c4ee9e..d96b704326 100644
+--- a/package/utils/lua/patches/050-honor-cflags.patch
++++ b/package/utils/lua/patches/050-honor-cflags.patch
+@@ -5,7 +5,7 @@
+  
+  $(LUA_SO): $(CORE_O) $(LIB_O)
+ -	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions -shared -Wl,-soname="$@.$(PKG_VERSION)" $?
+-+	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions $(MYLDFLAGS) -shared -Wl,-soname="$@.$(PKG_VERSION)" $?
+++	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions $(MYLDFLAGS) -shared -Wl,-soname="$@.$(PKG_VERSION)" $^
+  	ln -fs $@.$(PKG_VERSION) $@
+  
+  $(LUA_T): $(LUA_O) $(LUA_SO)
