@@ -20,8 +20,12 @@ else
   mkdir -p reference
   tar -xzf "$RUNNER_TEMP/be12-pro-prebuilt.tar.gz" -C reference
 fi
+cp "$project/configs/feeds.conf" feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+for path in package/feeds/*/{dnsdist,luci-app-weechat,snort3,knot-resolver,openappid}; do
+  if [[ -L "$path" ]]; then rm -- "$path"; fi
+done
 if [[ "$VARIANT" != MINI ]]; then
   names=(luci-app-store luci-lib-taskd luci-lib-xterm taskd luci-app-passwall luci-app-openclash luci-app-daed daed ruby yaml unzip sing-box chinadns-ng dns2socks ipt2socks tcping microsocks lyaml libyaml)
   for name in "${names[@]}"; do
