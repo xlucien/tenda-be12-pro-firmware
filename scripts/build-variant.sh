@@ -13,9 +13,7 @@ git checkout --detach FETCH_HEAD
 [[ $(git rev-parse HEAD) == "$SOURCE" ]]
 git apply --check "$project/compat.patch"
 git apply "$project/compat.patch"
-if [[ "$VARIANT" == MINI ]]; then
-  python3 "$project/scripts/config-mini.py"
-else
+if [[ "$VARIANT" != MINI ]]; then
   cp -a "$project/overlay/." .
   mkdir -p reference
   tar -xzf "$RUNNER_TEMP/be12-pro-prebuilt.tar.gz" -C reference
@@ -35,8 +33,16 @@ if [[ "$VARIANT" != MINI ]]; then
     done
   done
   cp "$project/configs/$FIRMWARE_PROFILE.config" .config
+else
+  python3 "$project/scripts/config-mini.py"
 fi
+echo 'Requested target:'
+grep -E '^CONFIG_TARGET_(mediatek|MULTI_PROFILE|DEVICE_mediatek|PROFILE)' .config || true
 make defconfig
+echo 'Resolved target:'
+grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|mediatek|MULTI_PROFILE|DEVICE_mediatek|PROFILE)' .config || true
+echo 'Device symbol in generated target metadata:'
+grep -m5 -F '_DEVICE_tenda_be12-pro' tmp/.config-target.in || true
 grep -Fx CONFIG_KERNEL_DEBUG_INFO_BTF=y .config
 grep -Fx CONFIG_TARGET_mediatek_filogic_DEVICE_tenda_be12-pro=y .config
 grep -Fx CONFIG_PACKAGE_kmod-mt_wifi7=y .config
