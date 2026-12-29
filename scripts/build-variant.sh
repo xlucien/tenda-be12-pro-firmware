@@ -19,6 +19,7 @@ else
   cp -a "$project/overlay/." .
   mkdir -p reference
   tar -xzf "$RUNNER_TEMP/be12-pro-prebuilt.tar.gz" -C reference
+  if [[ "$VARIANT" == OPENCLASH ]]; then cp "$RUNNER_TEMP/openclash-meta-arm64.tar.gz" reference/; fi
 fi
 cp "$project/configs/feeds.conf" feeds.conf
 ./scripts/feeds update -a

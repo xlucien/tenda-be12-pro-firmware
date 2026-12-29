@@ -18,7 +18,8 @@ groups = {
     "NOPROXY": ("noproxy", []),
     "HONK": ("HONK", ["honk", "luci-app-honk"]),
     "DAED": ("DAED", ["daed", "luci-app-daede"]),
-    "PW&猫咪": ("PW-OpenClash", ["luci-app-passwall", "luci-app-openclash", "sing-box"]),
+    "PW": ("PW", ["luci-app-passwall", "luci-i18n-passwall-zh-cn", "sing-box"]),
+    "OPENCLASH": ("OPENCLASH", ["luci-app-openclash", "openclash-meta-core"]),
 }
 label, packages = groups[variant]
 if variant != "MINI":

@@ -57,7 +57,8 @@ if missing := required - packages:
     raise SystemExit(f"Required packages missing from image: {sorted(missing)}")
 exclusive = {
     "HONK": {"honk", "luci-app-honk"},
-    "PW-OpenClash": {"luci-app-passwall", "luci-app-passwall2", "luci-app-openclash", "sing-box"},
+    "PW": {"luci-app-passwall", "luci-app-passwall2", "luci-i18n-passwall-zh-cn", "sing-box"},
+    "OPENCLASH": {"luci-app-openclash", "openclash-meta-core"},
     "DAED": {"dae", "daed", "luci-app-daed", "luci-app-daede", "daed-geoip", "daed-geosite"},
 }
 unexpected = packages & set.union(*(items for key, items in exclusive.items() if key != variant))

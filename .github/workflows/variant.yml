@@ -36,11 +36,18 @@ jobs:
           path: .build-inputs
           persist-credentials: false
       - name: Verify pinned archives
+        env:
+          FIRMWARE_VARIANT: ${{ inputs.variant }}
         if: inputs.variant != 'MINI'
         run: |
           set -euo pipefail
           cat .build-inputs/bundles/be12-pro.part-* > "$RUNNER_TEMP/be12-pro-prebuilt.tar.gz"
           printf '%s  %s\n' e7fa801fe8ffcf03dab5b4157fe78aaa9124dfbed7fd53534a4c62fce1689490 "$RUNNER_TEMP/be12-pro-prebuilt.tar.gz" | sha256sum -c
+          if [[ "$FIRMWARE_VARIANT" == OPENCLASH ]]; then
+            cat .build-inputs/bundles/tr3000.part-* > "$RUNNER_TEMP/tr3000-core-inputs.tar.gz"
+            printf '%s  %s\n' fd8288f4c8aec25d174d1ac5c4e7d8dc7c7bfcc35b9a4fd1d56fe99ae4456168 "$RUNNER_TEMP/tr3000-core-inputs.tar.gz" | sha256sum -c
+            tar -xOzf "$RUNNER_TEMP/tr3000-core-inputs.tar.gz" openclash-meta-arm64.tar.gz > "$RUNNER_TEMP/openclash-meta-arm64.tar.gz"
+          fi
           rm -rf -- .build-inputs
       - name: Compile and verify
         env:

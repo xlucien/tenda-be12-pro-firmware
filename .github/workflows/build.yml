@@ -55,7 +55,8 @@ jobs:
         include:
           - {variant: NOPROXY, config: noproxy}
           - {variant: HONK, config: honk}
-          - {variant: 'PW&猫咪', config: pw-openclash}
+          - {variant: PW, config: pw}
+          - {variant: OPENCLASH, config: openclash}
           - {variant: DAED, config: daed}
     uses: ./.github/workflows/variant.yml
     with:
@@ -86,8 +87,8 @@ jobs:
           cd release
           shopt -s nullglob
           zips=(*.zip)
-          [[ ${#zips[@]} == 5 ]]
-          for variant in 'MINI' 'NOPROXY' 'HONK' 'PW&猫咪' 'DAED'; do
+          [[ ${#zips[@]} == 6 ]]
+          for variant in 'MINI' 'NOPROXY' 'HONK' PW OPENCLASH 'DAED'; do
             [[ -f "ImmortalWrt-25.12-BE12Pro-$variant-$STAMP.zip" ]]
           done
           [[ $(sort -u kernel-*.txt | wc -l) == 1 ]]
