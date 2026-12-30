@@ -2,6 +2,10 @@ name: Tenda BE12 Pro firmware
 on:
   workflow_dispatch:
     inputs:
+      publish_probe:
+        description: 'Verify release permissions using a temporary draft'
+        type: boolean
+        default: false
       first_only:
         description: 'Compile and verify the first variant without publishing'
         type: boolean
@@ -16,6 +20,7 @@ concurrency:
 
 jobs:
   check:
+    if: inputs.publish_probe != true
     runs-on: ubuntu-24.04
     outputs:
       sha: ${{ steps.upstream.outputs.sha }}
@@ -66,12 +71,29 @@ jobs:
       stamp: ${{ needs.check.outputs.stamp }}
     secrets:
       build_inputs_key: ${{ secrets.BUILD_INPUTS_KEY }}
+  publish_probe:
+    if: inputs.publish_probe == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash scripts/publish-release.sh probe
   publish:
     needs: [check, first, variants]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: firmware-*
@@ -80,6 +102,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TAG: ${{ needs.check.outputs.tag }}
           SOURCE: ${{ needs.check.outputs.sha }}
           STAMP: ${{ needs.check.outputs.stamp }}
@@ -97,9 +120,4 @@ jobs:
           [[ "$kernel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           sha256sum -- "${zips[@]}" > SHA256SUMS
           printf '机型：BE12Pro\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF 和闭源 Wi-Fi 7 软件包。\n\nMINI 基于源码默认配置。每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
-          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -Fxq true; then
-            gh release upload "$TAG" --clobber -- "${zips[@]}" SHA256SUMS
-          else
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tenda BE12 Pro — $STAMP · Linux $kernel" --notes-file notes.md -- "${zips[@]}" SHA256SUMS
-          fi
-          gh release edit "$TAG" --draft=false --latest
+          bash "$GITHUB_WORKSPACE/scripts/publish-release.sh" "Tenda BE12 Pro — $STAMP · Linux $kernel" "${zips[@]}" SHA256SUMS
