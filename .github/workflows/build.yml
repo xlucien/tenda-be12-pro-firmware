@@ -2,6 +2,10 @@ name: Tenda BE12 Pro firmware
 on:
   workflow_dispatch:
     inputs:
+      base_only:
+        description: 'Verify MINI and NOPROXY without publishing'
+        type: boolean
+        default: false
       publish_probe:
         description: 'Verify release permissions using a temporary draft'
         type: boolean
@@ -43,7 +47,7 @@ jobs:
           printf 'sha=%s\ntag=%s\nneeded=%s\nstamp=%s\n' "$sha" "$tag" "$needed" "$(TZ=Asia/Shanghai date +%Y%m%d)" >> "$GITHUB_OUTPUT"
   first:
     needs: check
-    if: needs.check.outputs.needed == 'true'
+    if: inputs.base_only == true || needs.check.outputs.needed == 'true'
     uses: ./.github/workflows/variant.yml
     with:
       variant: MINI
@@ -52,8 +56,19 @@ jobs:
       stamp: ${{ needs.check.outputs.stamp }}
     secrets:
       build_inputs_key: ${{ secrets.BUILD_INPUTS_KEY }}
+  base_noproxy:
+    needs: check
+    if: inputs.base_only == true
+    uses: ./.github/workflows/variant.yml
+    with:
+      variant: NOPROXY
+      config: noproxy
+      sha: ${{ needs.check.outputs.sha }}
+      stamp: ${{ needs.check.outputs.stamp }}
+    secrets:
+      build_inputs_key: ${{ secrets.BUILD_INPUTS_KEY }}
   variants:
-    if: github.event.inputs.first_only != 'true'
+    if: inputs.base_only != true && github.event.inputs.first_only != 'true'
     needs: [check, first]
     strategy:
       fail-fast: false

@@ -24,6 +24,8 @@ groups = {
 label, packages = groups[variant]
 if variant != "MINI":
     packages = ["luci-app-store", *packages]
+if variant in {"MINI", "NOPROXY"}:
+    packages.extend(("kmod-nft-queue", "kmod-sched-bpf", "kmod-veth"))
 subprocess.run([sys.executable, str(Path(__file__).with_name("verify-be12.py")), "-", str(image), label, *packages], check=True)
 with tarfile.open(image) as archive, tempfile.NamedTemporaryFile() as filesystem:
     with archive.extractfile("sysupgrade-tenda_be12-pro/root") as root:

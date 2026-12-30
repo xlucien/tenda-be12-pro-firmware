@@ -10,6 +10,9 @@ options = {
     "KERNEL_MODULE_ALLOW_BTF_MISMATCH": "y",
     "KERNEL_DEBUG_INFO_REDUCED": None,
     "TARGET_ROOTFS_INITRAMFS": None,
+    "PACKAGE_kmod-nft-queue": "y",
+    "PACKAGE_kmod-sched-bpf": "y",
+    "PACKAGE_kmod-veth": "y",
 }
 lines = []
 for line in source.splitlines():
