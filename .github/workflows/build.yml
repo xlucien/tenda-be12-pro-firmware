@@ -120,5 +120,5 @@ jobs:
           kernel=$(cat kernel-mini.txt)
           [[ "$kernel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           sha256sum -- "${zips[@]}" > SHA256SUMS
-          printf '机型：BE12Pro\n\n本固件采用闭源 Wi-Fi 7 驱动。\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF。\n\nMINI 基于源码默认配置。每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
+          printf '机型：BE12Pro\n\n本固件采用闭源 Wi-Fi 7 驱动。\n\n上游源码 [chasey-dev/immortalwrt-mt798x-rebase（25.12-dev-wifi7）](https://github.com/chasey-dev/immortalwrt-mt798x-rebase/tree/%s)\n\n内核：Linux %s，已验证 BTF。\n\nMINI 基于源码默认配置。每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
           bash "$GITHUB_WORKSPACE/scripts/publish-release.sh" "Tenda BE12 Pro — $STAMP · Linux $kernel" "${zips[@]}" SHA256SUMS
